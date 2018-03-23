@@ -22,7 +22,7 @@ from IPython.core import ultratb
 sys.excepthook = ultratb.FormattedTB(mode='Verbose',
      color_scheme='Linux', call_pdb=1)
 
-import mle, policy_net, task_net, plot
+import mle, mle_net, policy_net, task_net, plot
 
 
 def main():
@@ -64,7 +64,7 @@ def main():
 
     with open(results_file, 'w') as f:
         f.write('{},{}\n'.format('mle_true:', mle_true_score))
-        f.write('{},{},{},{},{}\n'.format(
+        f.write('{},{},{},{},{},{},{}\n'.format(
             'm', 'mle-linear', 'mle-nonlinear', 'policy-linear', 'policy-nonlinear', 'task-linear', 'task-nonlinear'))
 
     for run in range(args.nRuns):
