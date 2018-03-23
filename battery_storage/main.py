@@ -59,8 +59,8 @@ def main():
     input_tensors = get_train_test_split(params, train_frac)
     loaders = get_loaders_tt(input_tensors, bsz)
 
-    if not os.path.exists(save_folder):
-        os.makedirs(save_folder)
+    if not os.path.exists(save_folder_main):
+        os.makedirs(save_folder_main)
 
     for run in range(args.nRuns):
 
