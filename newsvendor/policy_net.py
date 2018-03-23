@@ -10,17 +10,25 @@ from functools import reduce
 
 import batch
 
-def run_policy_net(X_train, Y_train, X_test, Y_test, params):
+def run_policy_net(X_train, Y_train, X_test, Y_test, params, is_nonlinear=False):
 
-    # Set up non-linear network of 
-    # Linear -> BatchNorm -> ReLU -> Dropout layers
-    layer_sizes = [params['n'], 200, 200, 1]
-    layers = reduce(operator.add, 
-                    [[nn.Linear(a,b), nn.BatchNorm1d(b), nn.ReLU(),
-                        nn.Dropout(p=0.2)]
-                    for a,b in zip(layer_sizes[0:-2], layer_sizes[1:-1])])
-    layers += [nn.Linear(layer_sizes[-2], layer_sizes[-1])]
-    model = nn.Sequential(*layers).cuda()
+    if is_nonlinear:
+        # Non-linear model, use ADAM step size 1e-3
+        # layer_sizes = [X_train.shape[1], 200, 200, Y_train.shape[1]]
+        layer_sizes = [params['n'], 200, 200, 1]
+        layers = reduce(operator.add, [[nn.Linear(a,b), nn.BatchNorm1d(b), 
+                                        nn.ReLU(), nn.Dropout(p=0.2)]   # TODO: Why is this 0.2? (others are 0.5)
+                          for a,b in zip(layer_sizes[0:-2], layer_sizes[1:-1])])
+        layers += [nn.Linear(layer_sizes[-2], layer_sizes[-1])]
+        model = nn.Sequential(*layers).cuda()
+        step_size = 1e-3
+    else:
+        # Linear model, use ADAM step size 1e-2
+        model = nn.Sequential(
+            nn.Linear(params['n'], 1)
+        ).cuda()
+        step_size = 1e-2
+
 
     X_train_t = torch.Tensor(X_train).cuda()
     Y_train_t = torch.Tensor(Y_train).cuda()
@@ -36,7 +44,7 @@ def run_policy_net(X_train, Y_train, X_test, Y_test, params):
                       0.5 * params['h_quad'] * (Z-Y.mv(d_)).clamp(min=0)**2) \
                     .mean()
 
-    opt = optim.Adam(model.parameters(), lr=1e-3)
+    opt = optim.Adam(model.parameters(), lr=step_size)
 
     for i in range(1000):
         model.eval()

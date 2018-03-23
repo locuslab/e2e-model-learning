@@ -65,7 +65,7 @@ def main():
     with open(results_file, 'w') as f:
         f.write('{},{}\n'.format('mle_true:', mle_true_score))
         f.write('{},{},{},{},{}\n'.format(
-            'm', 'mle', 'policy', 'task-linear', 'task-nonlinear'))
+            'm', 'mle-linear', 'mle-nonlinear', 'policy-linear', 'policy-nonlinear', 'task-linear', 'task-nonlinear'))
 
     for run in range(args.nRuns):
         for m in [100, 200, 300, 500, 1000, 3000, 5000, 10000]:
@@ -94,18 +94,44 @@ def main():
                 with open(results_file, 'a') as f:
                     f.write('{},'.format(mle_score))
             except Exception as e:
-                log_error_and_write(e, args, m, run, 'mle', results_file)
+                log_error_and_write(e, args, m, run, 'mle-linear', results_file)
 
-            # Pure end-to-end policy neural net
+
+            # Nonlinear MLE net
             try:
-                policy_score = policy_net.run_policy_net(
+                mle_nonlin_score = mle_net.run_mle_net(
                     X, Y, X_test, Y_test, params)
 
-                print(policy_score)
+                print(mle_nonlin_score)
                 with open(results_file, 'a') as f:
-                    f.write('{},'.format(policy_score))
+                    f.write('{},'.format(mle_nonlin_score))
             except Exception as e:
-                log_error_and_write(e, args, m, run, 'policy', results_file)
+                log_error_and_write(e, args, m, run, 
+                    'mle-nonlinear', results_file)
+
+
+            # Pure end-to-end policy neural net (linear)
+            try:
+                policy_lin_score = policy_net.run_policy_net(
+                    X, Y, X_test, Y_test, params)
+
+                print(policy_lin_score)
+                with open(results_file, 'a') as f:
+                    f.write('{},'.format(policy_lin_score))
+            except Exception as e:
+                log_error_and_write(e, args, m, run, 'policy-linear', results_file)
+
+
+            # Pure end-to-end policy neural net (nonlinear)
+            try:
+                policy_nonlin_score = policy_net.run_policy_net(
+                    X, Y, X_test, Y_test, params, is_nonlinear=True)
+
+                print(policy_nonlin_score)
+                with open(results_file, 'a') as f:
+                    f.write('{},'.format(policy_nonlin_score))
+            except Exception as e:
+                log_error_and_write(e, args, m, run, 'policy-nonlinear', results_file)
 
 
             # Model-based end-to-end model (linear)
