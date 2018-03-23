@@ -20,6 +20,11 @@ def task_loss(Y_sched, Y_actual, params):
             params["gamma_over"] * torch.clamp(Y_sched - Y_actual, min=0) + 
             0.5 * (Y_sched - Y_actual)**2).mean(0)
 
+def task_loss_no_mean(Y_sched, Y_actual, params):
+    return (params["gamma_under"] * torch.clamp(Y_actual - Y_sched, min=0) + 
+        params["gamma_over"] * torch.clamp(Y_sched - Y_actual, min=0) + 
+        0.5 * (Y_sched - Y_actual)**2)
+
 def rmse_loss(mu_pred, Y_actual):
     return ((mu_pred - Y_actual)**2).mean(dim=0).sqrt().data.cpu().numpy()
 
@@ -78,7 +83,7 @@ def run_weighted_rmse_net_helper(X_train, Y_train, X_test, Y_test, params, weigh
     model.eval()
     mu_pred_train, sig_pred_train = model(X_train_)
     Y_sched_train = solver(mu_pred_train.double(), sig_pred_train.double())
-    weights2 = task_loss_nosum(
+    weights2 = task_loss_no_mean(
         Y_sched_train.float(), Y_train_, params).cuda()
     model.set_sig(X_train_, Y_train_)
 
