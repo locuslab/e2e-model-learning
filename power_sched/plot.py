@@ -36,7 +36,7 @@ def load_results(load_folders):
         
         df = pd.DataFrame(pd.DataFrame(tensors).T)
         df.columns = col_names
-        df_task_net = df_task.append(df)
+        df_task = df_task.append(df)
 
     return df_rmse, df_task
 
