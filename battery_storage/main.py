@@ -46,7 +46,7 @@ def main():
 
     save_folder_main = '{}-params{}'.format(args.save, args.paramSet)
 
-    setproctitle.setproctitle('pdonti.' + save_folder)
+    setproctitle.setproctitle('pdonti.' + save_folder_main)
 
     # Initialize problem parameters
     params = init_params(args.paramSet)
