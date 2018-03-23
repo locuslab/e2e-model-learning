@@ -159,10 +159,6 @@ def run_task_net(model, variables, params, X_train, Y_train, args):
         print(i, train_loss.sum().data[0], test_loss.sum().data[0], 
             hold_loss.sum().data[0])
 
-        with open(os.path.join(args.save, 'task_losses.txt'), 'a') as f:
-            f.write('{} {} {} {}\n'.format(i, train_loss.sum().data[0], 
-                test_loss.sum().data[0], hold_loss.sum().data[0]))
-
 
         # Early stopping
         hold_costs.append(hold_loss.sum().data[0])
