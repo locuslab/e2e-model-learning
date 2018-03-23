@@ -16,7 +16,7 @@ import setGPU
 
 import os
 
-import model_classes, nets
+import model_classes, nets, calc_stats
 
 from torch.utils.data import DataLoader, TensorDataset
 
@@ -44,7 +44,7 @@ def main():
     args = parser.parse_args()
 
 
-    save_folder = '{}-params{}'.format(args.save, args.paramSet)
+    save_folder_main = '{}-params{}'.format(args.save, args.paramSet)
 
     setproctitle.setproctitle('pdonti.' + save_folder)
 
@@ -64,7 +64,7 @@ def main():
 
     for run in range(args.nRuns):
 
-        save_folder = os.path.join(save_folder, str(run))
+        save_folder = os.path.join(save_folder_main, str(run))
         if not os.path.exists(save_folder):
             os.makedirs(save_folder)
 
@@ -84,7 +84,9 @@ def main():
             nets.run_task_net(model_task, loaders_task, params, args, tensors_task)
         nets.eval_net('task_net', model_task, loaders_task, params, save_folder)
 
-    eval
+    calc_stats.calc_stats(map(
+        lambda x: os.path.join(save_folder_main, str(x)), range(args.nRuns)), save_folder_main)
+
 
 def init_params(param_set):
 
