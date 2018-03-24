@@ -18,6 +18,11 @@ from block import block
 
 import batch
 
+import sys
+from IPython.core import ultratb
+sys.excepthook = ultratb.FormattedTB(mode='Verbose',
+     color_scheme='Linux', call_pdb=1)
+
 class SolveNewsvendor(nn.Module):
     """ Solve newsvendor scheduling problem """
     def __init__(self, params, eps=1e-2):
@@ -84,10 +89,10 @@ def run_task_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
 
     # Expected inventory cost and solver for newsvendor scheduling problem
     cost = lambda Z, Y : (params['c_lin'] * Z + 0.5 * params['c_quad'] * (Z**2) +
-                          params['b_lin'] * (Y.mv(d_)-Z).clamp(min=0) +
-                          0.5 * params['b_quad'] * (Y.mv(d_)-Z).clamp(min=0)**2 +
+                          params['b_lin'] * (Y.mv(d_).view(-1,1)-Z).clamp(min=0) +
+                          0.5 * params['b_quad'] * (Y.mv(d_).view(-1,1)-Z).clamp(min=0)**2 +
                           params['h_lin'] * (Z-Y.mv(d_)).clamp(min=0) +
-                          0.5 * params['h_quad'] * (Z-Y.mv(d_)).clamp(min=0)**2) \
+                          0.5 * params['h_quad'] * (Z-Y.mv(d_).view(-1,1)).clamp(min=0)**2) \
                         .mean()
     newsvendor_solve = SolveNewsvendor(params).cuda()
     cost_news_fn = lambda x, y: cost(newsvendor_solve(x), y)

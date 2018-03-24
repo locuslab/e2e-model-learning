@@ -3,6 +3,11 @@
 import cvxpy as cp
 import numpy as np
 
+import sys
+from IPython.core import ultratb
+sys.excepthook = ultratb.FormattedTB(mode='Verbose',
+     color_scheme='Linux', call_pdb=1)
+
 # Linear softmax regression given X, Y
 def linear_softmax_reg(X, Y, params):
     m, n = X.shape[0], X.shape[1]

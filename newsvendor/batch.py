@@ -10,6 +10,13 @@ import torch.cuda
 
 from block import block
 
+import ipdb
+
+import sys
+from IPython.core import ultratb
+sys.excepthook = ultratb.FormattedTB(mode='Verbose',
+     color_scheme='Linux', call_pdb=1)
+
 def get_vars(batch_sz, X_test_t, Y_test_t):
     batch_data_ = Variable(torch.Tensor(batch_sz, X_test_t.size(1)), 
         requires_grad=False).cuda()
@@ -27,6 +34,7 @@ def get_vars_scalar_out(batch_sz, X_test_t, Y_test_t):
 # General batch evaluation
 def get_cost_helper(batch_sz, epoch, model, X_test_t, Y_test_t, 
     loss_fn, var_getter_fn):
+
     test_cost = 0
 
     batch_data_, batch_targets_ = var_getter_fn(

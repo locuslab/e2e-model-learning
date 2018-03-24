@@ -11,10 +11,14 @@ plt.style.use('bmh')
 
 import seaborn as sns
 
+import sys
+from IPython.core import ultratb
+sys.excepthook = ultratb.FormattedTB(mode='Verbose',
+     color_scheme='Linux', call_pdb=1)
+
 def plot_results(save_folder, true_model):
 
-    filename = os.path.join(save_folder, 
-        'inventory_results_{}.csv'.format(true_model))
+    filename = os.path.join(save_folder, 'inventory_results.csv')
 
     with open(filename, 'r') as f:
         mle_true_score = float(f.readline().split(',')[1])

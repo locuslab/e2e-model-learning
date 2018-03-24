@@ -10,6 +10,13 @@ from functools import reduce
 
 import batch
 
+import ipdb
+
+import sys
+from IPython.core import ultratb
+sys.excepthook = ultratb.FormattedTB(mode='Verbose',
+     color_scheme='Linux', call_pdb=1)
+
 def run_policy_net(X_train, Y_train, X_test, Y_test, params, is_nonlinear=False):
 
     if is_nonlinear:
@@ -38,15 +45,16 @@ def run_policy_net(X_train, Y_train, X_test, Y_test, params, is_nonlinear=False)
 
     # Expected inventory cost
     cost = lambda Z, Y : (params['c_lin'] * Z + 0.5 * params['c_quad'] * (Z**2) +
-                      params['b_lin'] * (Y.mv(d_)-Z).clamp(min=0) +
-                      0.5 * params['b_quad'] * (Y.mv(d_)-Z).clamp(min=0)**2 +
+                      params['b_lin'] * (Y.mv(d_).view(-1,1)-Z).clamp(min=0) +
+                      0.5 * params['b_quad'] * (Y.mv(d_).view(-1,1)-Z).clamp(min=0)**2 +
                       params['h_lin'] * (Z-Y.mv(d_)).clamp(min=0) +
-                      0.5 * params['h_quad'] * (Z-Y.mv(d_)).clamp(min=0)**2) \
+                      0.5 * params['h_quad'] * (Z-Y.mv(d_).view(-1,1)).clamp(min=0)**2) \
                     .mean()
 
     opt = optim.Adam(model.parameters(), lr=step_size)
 
     for i in range(1000):
+
         model.eval()
         test_cost = batch.get_cost(100, i, model, X_test_t, Y_test_t, cost)
 

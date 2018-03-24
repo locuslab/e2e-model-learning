@@ -22,6 +22,8 @@ from IPython.core import ultratb
 sys.excepthook = ultratb.FormattedTB(mode='Verbose',
      color_scheme='Linux', call_pdb=1)
 
+import ipdb
+
 import mle, mle_net, policy_net, task_net, plot
 
 
@@ -65,10 +67,11 @@ def main():
                                   with_seed=True)
 
         # MLE with true params
-        f_eval_mle_t, z_buy_t, f_opt_t = mle.newsvendor_eval(
-            X_test, Y_test, Theta_true_lin, Theta_true_sq, params)
-        print(np.mean(f_eval_mle_t))
-        mle_true_score = np.mean(f_eval_mle_t)
+        # f_eval_mle_t, z_buy_t, f_opt_t = mle.newsvendor_eval(
+        #     X_test, Y_test, Theta_true_lin, Theta_true_sq, params)
+        # print(np.mean(f_eval_mle_t))
+        # mle_true_score = np.mean(f_eval_mle_t)
+        mle_true_score = 0
 
         with open(results_file, 'w') as f:
             f.write('{},{}\n'.format('mle_true:', mle_true_score))
@@ -85,9 +88,8 @@ def main():
                 try:
                     X, Y = gen_data(m, params, Theta_true_lin, Theta_true_sq)
                 except Exception as e:
-                    log_error_and_write(e, args, m, run, 'gen', 
+                    log_error_and_write(e, save_folder, m, run, 'gen', 
                         results_file, newline=True)
-
 
                 # MLE with linear softmax regression
                 try:
@@ -102,7 +104,7 @@ def main():
                     with open(results_file, 'a') as f:
                         f.write('{},'.format(mle_score))
                 except Exception as e:
-                    log_error_and_write(e, args, m, run, 'mle-linear', results_file)
+                    log_error_and_write(e, save_folder, m, run, 'mle-linear', results_file)
 
 
                 # Nonlinear MLE net
@@ -114,32 +116,32 @@ def main():
                     with open(results_file, 'a') as f:
                         f.write('{},'.format(mle_nonlin_score))
                 except Exception as e:
-                    log_error_and_write(e, args, m, run, 
+                    log_error_and_write(e, save_folder, m, run, 
                         'mle-nonlinear', results_file)
 
 
                 # Pure end-to-end policy neural net (linear)
                 try:
                     policy_lin_score = policy_net.run_policy_net(
-                        X, Y, X_test, Y_test, params)
+                            X, Y, X_test, Y_test, params)
 
                     print(policy_lin_score)
                     with open(results_file, 'a') as f:
-                        f.write('{},'.format(policy_lin_score))
+                            f.write('{},'.format(policy_lin_score))
                 except Exception as e:
-                    log_error_and_write(e, args, m, run, 'policy-linear', results_file)
+                    log_error_and_write(e, save_folder, m, run, 'policy-linear', results_file)
 
 
                 # Pure end-to-end policy neural net (nonlinear)
                 try:
                     policy_nonlin_score = policy_net.run_policy_net(
-                        X, Y, X_test, Y_test, params, is_nonlinear=True)
+                            X, Y, X_test, Y_test, params, is_nonlinear=True)
 
                     print(policy_nonlin_score)
                     with open(results_file, 'a') as f:
                         f.write('{},'.format(policy_nonlin_score))
                 except Exception as e:
-                    log_error_and_write(e, args, m, run, 'policy-nonlinear', results_file)
+                    log_error_and_write(e, save_folder, m, run, 'policy-nonlinear', results_file)
 
 
                 # Model-based end-to-end model (linear)
@@ -151,7 +153,7 @@ def main():
                     with open(results_file, 'a') as f:
                         f.write('{},'.format(e2e_lin_score))
                 except Exception as e:
-                    log_error_and_write(e, args, m, run, 
+                    log_error_and_write(e, save_folder, m, run, 
                         'task-linear', results_file)
 
                 # Model-based end-to-end model (nonlinear)
@@ -163,7 +165,7 @@ def main():
                     with open(results_file, 'a') as f:
                         f.write('{}\n'.format(e2e_nonlin_score))
                 except Exception as e:
-                    log_error_and_write(e, args, m, run, results_file, 
+                    log_error_and_write(e, save_folder, m, run, results_file, 
                         'task-nonlinear', newline=True)
 
                 # Plot results as we go
@@ -171,12 +173,12 @@ def main():
                     plot.plot_results(save_folder, true_model)
                 except Exception as e:
                     with open(os.path.join(save_folder, 
-                        'errors.log'.format(true_model)), 'a') as f:
+                        'errors.log'), 'a') as f:
                         f.write('{}: m {}, model {}, run {}: {}\n'.format(
                             datetime.now(), m, 'plot', run, e))
 
         # Plot results
-        plot.plot_results(save_folder, true_model)
+        # plot.plot_results(save_folder, true_model)
     
 
 
@@ -237,9 +239,8 @@ def gen_data(m, params, Theta_true_lin, Theta_true_sq, with_seed=False):
 
     return X, Y
 
-def log_error_and_write(e, args, m, run, model, results_file, newline=False):
-    with open(os.path.join(args.save, 
-        'errors-{}.log'.format(args.trueModel)), 'a') as f:
+def log_error_and_write(e, save_folder, m, run, model, results_file, newline=False):
+    with open(os.path.join(save_folder, 'errors.log'), 'a') as f:
         f.write('{}: m {}, model {}, run {}: {}\n'.format(
             datetime.now(), m, model, run, e))
     with open(results_file, 'a') as f:
