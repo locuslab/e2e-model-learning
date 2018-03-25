@@ -9,20 +9,20 @@ import os
 
 from datetime import datetime
 
-try: import setGPU
-except ImportError: pass
+# try: import setGPU
+# except ImportError: pass
 
 import torch
 from torch.autograd import Variable
 
 import setproctitle
 
-import sys
-from IPython.core import ultratb
-sys.excepthook = ultratb.FormattedTB(mode='Verbose',
-     color_scheme='Linux', call_pdb=1)
+# import sys
+# from IPython.core import ultratb
+# sys.excepthook = ultratb.FormattedTB(mode='Verbose',
+#      color_scheme='Linux', call_pdb=1)
 
-import ipdb
+# import ipdb
 
 import mle, mle_net, policy_net, task_net, plot
 
@@ -67,11 +67,11 @@ def main():
                                   with_seed=True)
 
         # MLE with true params
-        # f_eval_mle_t, z_buy_t, f_opt_t = mle.newsvendor_eval(
-        #     X_test, Y_test, Theta_true_lin, Theta_true_sq, params)
-        # print(np.mean(f_eval_mle_t))
-        # mle_true_score = np.mean(f_eval_mle_t)
-        mle_true_score = 0
+        f_eval_mle_t, z_buy_t, f_opt_t = mle.newsvendor_eval(
+            X_test, Y_test, Theta_true_lin, Theta_true_sq, params)
+        print(np.mean(f_eval_mle_t))
+        mle_true_score = np.mean(f_eval_mle_t)
+        # mle_true_score = 0
 
         with open(results_file, 'w') as f:
             f.write('{},{}\n'.format('mle_true:', mle_true_score))
@@ -93,12 +93,13 @@ def main():
 
                 # MLE with linear softmax regression
                 try:
-                    Theta_est = mle.linear_softmax_reg(X, Y, params)
-                    f_eval_mle, z_buy, f_opt = \
-                        mle.newsvendor_eval(X_test, Y_test, Theta_est, 
-                            np.zeros((params['n'], len(params['d']))),
-                            params)
-                    mle_score = np.mean(f_eval_mle)
+                    # Theta_est = mle.linear_softmax_reg(X, Y, params)
+                    # f_eval_mle, z_buy, f_opt = \
+                    #     mle.newsvendor_eval(X_test, Y_test, Theta_est, 
+                    #         np.zeros((params['n'], len(params['d']))),
+                    #         params)
+                    # mle_score = np.mean(f_eval_mle)
+                    mle_score = 0
 
                     print(mle_score)
                     with open(results_file, 'a') as f:
@@ -108,22 +109,25 @@ def main():
 
 
                 # Nonlinear MLE net
-                try:
-                    mle_nonlin_score = mle_net.run_mle_net(
-                        X, Y, X_test, Y_test, params)
+                # try:
+                mle_nonlin_score, epoch = mle_net.run_mle_net(
+                    X, Y, X_test, Y_test, params)
 
-                    print(mle_nonlin_score)
-                    with open(results_file, 'a') as f:
-                        f.write('{},'.format(mle_nonlin_score))
-                except Exception as e:
-                    log_error_and_write(e, save_folder, m, run, 
-                        'mle-nonlinear', results_file)
+                print(mle_nonlin_score)
+                with open('{}.txt'.format(results_file[:-4]), 'a') as f:
+                    f.write('{}:{}\n'.format(m, epoch))
+                with open(results_file, 'a') as f:
+                    f.write('{},'.format(mle_nonlin_score))
+                # except Exception as e:
+                #     log_error_and_write(e, save_folder, m, run, 
+                #         'mle-nonlinear', results_file)
 
 
                 # Pure end-to-end policy neural net (linear)
                 try:
-                    policy_lin_score = policy_net.run_policy_net(
-                            X, Y, X_test, Y_test, params)
+                    # policy_lin_score = policy_net.run_policy_net(
+                    #         X, Y, X_test, Y_test, params)
+                    policy_lin_score = 0
 
                     print(policy_lin_score)
                     with open(results_file, 'a') as f:
@@ -146,8 +150,9 @@ def main():
 
                 # Model-based end-to-end model (linear)
                 try:
-                    e2e_lin_score = task_net.run_task_net(
-                        X, Y, X_test, Y_test, params)
+                    # e2e_lin_score = task_net.run_task_net(
+                    #     X, Y, X_test, Y_test, params)
+                    e2e_lin_score = 0
 
                     print(e2e_lin_score)
                     with open(results_file, 'a') as f:
@@ -158,8 +163,9 @@ def main():
 
                 # Model-based end-to-end model (nonlinear)
                 try:
-                    e2e_nonlin_score = task_net.run_task_net(
-                        X, Y, X_test, Y_test, params, is_nonlinear=True)
+                    # e2e_nonlin_score = task_net.run_task_net(
+                    #     X, Y, X_test, Y_test, params, is_nonlinear=True)
+                    e2e_nonlin_score = 0
 
                     print(e2e_nonlin_score)
                     with open(results_file, 'a') as f:
@@ -233,7 +239,7 @@ def gen_data(m, params, Theta_true_lin, Theta_true_sq, with_seed=False):
     # Generate demand realizations
     Y  = np.where(np.cumsum(np.random.rand(m)[:, None]
                 < np.cumsum(PY, axis=1), axis=1) == 1)[1]
-    Y  = np.eye(len(params['d']))[Y, :]
+Y  = np.eye(len(params['d']))[Y, :]
 
     np.random.seed(None)
 

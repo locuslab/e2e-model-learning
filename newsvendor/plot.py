@@ -56,7 +56,7 @@ def plot_results(save_folder, true_model):
                 capsize=capsize, capthick=capthick)
     ax.set_xlabel('linear hypothesis')
     ax.set_ylabel('Inventory Stock Cost')
-    ax.set_ylim(mle_true_score-5, )
+    ax.set_ylim(mle_true_score-5, 750)
     ax.grid(linestyle=':', linewidth='0.5', color='gray')
 
     ax = axes[1]

@@ -20,10 +20,10 @@ import ipdb
 
 import batch
 
-import sys
-from IPython.core import ultratb
-sys.excepthook = ultratb.FormattedTB(mode='Verbose',
-     color_scheme='Linux', call_pdb=1)
+# import sys
+# from IPython.core import ultratb
+# sys.excepthook = ultratb.FormattedTB(mode='Verbose',
+#      color_scheme='Linux', call_pdb=1)
 
 class SolveNewsvendor(nn.Module):
     """ Solve newsvendor scheduling problem """
@@ -93,19 +93,31 @@ def run_mle_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
     X_train, X_hold = X[train_inds, :], X[hold_inds, :]
     Y_train, Y_hold = Y[train_inds, :], Y[hold_inds, :]
 
-    X_train_t = torch.Tensor(X_train).cuda()
-    Y_train_t = torch.Tensor(Y_train).cuda()
-    X_hold_t = torch.Tensor(X_hold).cuda()
-    Y_hold_t = torch.Tensor(Y_hold).cuda()
-    X_test_t = torch.Tensor(X_test).cuda()
-    Y_test_t = torch.Tensor(Y_test).cuda()
+    # X_train_t = torch.Tensor(X_train).cuda()
+    # Y_train_t = torch.Tensor(Y_train).cuda()
+    # X_hold_t = torch.Tensor(X_hold).cuda()
+    # Y_hold_t = torch.Tensor(Y_hold).cuda()
+    # X_test_t = torch.Tensor(X_test).cuda()
+    # Y_test_t = torch.Tensor(Y_test).cuda()
+    X_train_t = Variable(torch.Tensor(X_train)).cuda()
+    Y_train_t = Variable(torch.Tensor(Y_train)).cuda()
+    X_hold_t  = Variable(torch.Tensor(X_hold)).cuda()
+    Y_hold_t  = Variable(torch.Tensor(Y_hold)).cuda()
+    X_test_t  = Variable(torch.Tensor(X_test)).cuda()
+    Y_test_t  = Variable(torch.Tensor(Y_test)).cuda()
 
-    Y_train_int_t = torch.LongTensor(
-        np.where(Y_train_t.cpu().numpy())[1]).cuda()
-    Y_hold_int_t = torch.LongTensor(
-        np.where(Y_hold_t.cpu().numpy())[1]).cuda()
-    Y_test_int_t = torch.LongTensor(
-        np.where(Y_test_t.cpu().numpy())[1]).cuda()
+    # Y_train_int_t = torch.LongTensor(
+    #     np.where(Y_train_t.cpu().numpy())[1]).cuda()
+    # Y_hold_int_t = torch.LongTensor(
+    #     np.where(Y_hold_t.cpu().numpy())[1]).cuda()
+    # Y_test_int_t = torch.LongTensor(
+    #     np.where(Y_test_t.cpu().numpy())[1]).cuda()
+    Y_train_int_t = Variable(torch.LongTensor(
+        np.where(Y_train_t.data.cpu().numpy())[1])).cuda()
+    Y_hold_int_t = Variable(torch.LongTensor(
+        np.where(Y_hold_t.data.cpu().numpy())[1])).cuda()
+    Y_test_int_t = Variable(torch.LongTensor(
+        np.where(Y_test_t.data.cpu().numpy())[1])).cuda()
 
     d_ = Variable(torch.Tensor(params['d'])).cuda()
 
@@ -113,13 +125,13 @@ def run_mle_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
     cost = lambda Z, Y : (params['c_lin'] * Z + 0.5 * params['c_quad'] * (Z**2) +
                           params['b_lin'] * (Y.mv(d_).view(-1,1)-Z).clamp(min=0) +
                           0.5 * params['b_quad'] * (Y.mv(d_).view(-1,1)-Z).clamp(min=0)**2 +
-                          params['h_lin'] * (Z-Y.mv(d_)).clamp(min=0) +
+                          params['h_lin'] * (Z-Y.mv(d_).view(-1,1)).clamp(min=0) +
                           0.5 * params['h_quad'] * (Z-Y.mv(d_).view(-1,1)).clamp(min=0)**2) \
                         .mean()
     newsvendor_solve = SolveNewsvendor(params).cuda()
     cost_news_fn = lambda x, y: cost(newsvendor_solve(x), y)
 
-    nll = nn.NLLLoss().cuda()
+    # nll = nn.NLLLoss().cuda()
 
     if is_nonlinear:
         # Non-linear model, use ADAM step size 1e-3
@@ -146,17 +158,29 @@ def run_mle_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
     num_stop_rounds = 20
 
     for i in range(1000):
-        model.eval()
+        # model.eval()
 
-        test_cost = batch.get_cost_nll(
-            100, i, model, X_test_t, Y_test_int_t, nll)
+        # test_cost = batch.get_cost_nll(
+        #     100, i, model, X_test_t, Y_test_int_t, nn.NLLLoss())
 
-        hold_cost = batch.get_cost_nll(
-            100, i, model, X_hold_t, Y_hold_int_t, nll)
+        # hold_cost = batch.get_cost_nll(
+        #     100, i, model, X_hold_t, Y_hold_int_t, nn.NLLLoss())
 
+        # model.train()
+        # train_cost = batch_train(150, i, X_train_t, Y_train_t, 
+        #     Y_train_int_t, model, nn.NLLLoss(), opt)
+
+
+        opt.zero_grad()
         model.train()
-        train_cost = batch_train(150, i, X_train_t, Y_train_t, 
-            Y_train_int_t, model, nll, opt)
+        train_cost  = nn.NLLLoss()(model(X_train_t), Y_train_int_t)
+        train_cost.backward()
+        opt.step()
+
+        model.eval()
+        hold_cost = nn.NLLLoss()(model(X_hold_t), Y_hold_int_t)
+        test_cost = nn.NLLLoss()(model(X_test_t), Y_test_int_t)
+
 
         print(i, train_cost.data[0], test_cost.data[0], 
               hold_cost.data[0])
@@ -175,8 +199,9 @@ def run_mle_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
                 best_model = get_model(X_train, Y_train, X_test, Y_test, params, is_nonlinear)
                 best_model.load_state_dict(model_states[idx])
                 best_model.cuda()
-                test_cost_news = batch.get_cost(100, i, best_model, X_test_t, Y_test_t, cost_news_fn)
-                return test_cost_news.data[0]
+                # test_cost_news = batch.get_cost(100, i, best_model, X_test_t, Y_test_t, cost_news_fn)
+                test_cost_news = cost_news_fn(best_model(X_test_t), Y_test_t)
+                return (test_cost_news.data[0], i)
             else:
                 # Keep only "best" round
                 hold_costs = [hold_costs[idx]]
@@ -188,8 +213,9 @@ def run_mle_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
     best_model = get_model(X, Y, X_test, Y_test, params, is_nonlinear)
     best_model.load_state_dict(model_states[idx])
     best_model.cuda()
-    test_cost_news = batch.get_cost(100, i, best_model, X_test_t, Y_test_t, cost_news_fn)
-    return test_cost_news.data[0]
+    # test_cost_news = batch.get_cost(100, i, best_model, X_test_t, Y_test_t, cost_news_fn)
+    test_cost_news = cost_news_fn(best_model(X_test_t), Y_test_t)
+    return (test_cost_news.data[0], i)
 
 def batch_train(batch_sz, epoch, X_train_t, Y_train_t, Y_train_int_t,
     model, nll, opt):
