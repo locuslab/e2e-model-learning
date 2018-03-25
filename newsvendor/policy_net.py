@@ -47,7 +47,7 @@ def run_policy_net(X_train, Y_train, X_test, Y_test, params, is_nonlinear=False)
     cost = lambda Z, Y : (params['c_lin'] * Z + 0.5 * params['c_quad'] * (Z**2) +
                       params['b_lin'] * (Y.mv(d_).view(-1,1)-Z).clamp(min=0) +
                       0.5 * params['b_quad'] * (Y.mv(d_).view(-1,1)-Z).clamp(min=0)**2 +
-                      params['h_lin'] * (Z-Y.mv(d_)).clamp(min=0) +
+                      params['h_lin'] * (Z-Y.mv(d_).view(-1,1)).clamp(min=0) +
                       0.5 * params['h_quad'] * (Z-Y.mv(d_).view(-1,1)).clamp(min=0)**2) \
                     .mean()
 
