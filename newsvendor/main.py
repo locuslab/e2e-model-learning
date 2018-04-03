@@ -102,12 +102,10 @@ def main():
 
                 # Nonlinear MLE net
                 try:
-                    mle_nonlin_score, epoch = mle_net.run_mle_net(
+                    mle_nonlin_score = mle_net.run_mle_net(
                             X, Y, X_test, Y_test, params)
 
                     print(mle_nonlin_score)
-                    with open('{}.txt'.format(results_file[:-4]), 'a') as f:
-                        f.write('{}:{}\n'.format(m, epoch))
                     with open(results_file, 'a') as f:
                         f.write('{},'.format(mle_nonlin_score))
                 except Exception as e:

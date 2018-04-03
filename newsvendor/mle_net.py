@@ -179,7 +179,7 @@ def run_mle_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
     best_model.load_state_dict(model_states[idx])
     best_model.cuda()
     test_cost_news = batch.get_cost(100, i, best_model, X_test_t, Y_test_t, cost_news_fn)
-    return (test_cost_news.data[0], i)
+    return test_cost_news.data[0]
 
 def batch_train(batch_sz, epoch, X_train_t, Y_train_t, Y_train_int_t,
     model, nll, opt):
