@@ -12,7 +12,9 @@ from torch.autograd import Variable, Function
 import torch.optim as optim
 import torch.cuda
 
-import setGPU
+import importlib
+try: import setGPU
+except ImportError: pass
 
 import os
 
