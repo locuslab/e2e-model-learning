@@ -10,13 +10,6 @@ import torch.cuda
 
 from block import block
 
-import ipdb
-
-import sys
-from IPython.core import ultratb
-sys.excepthook = ultratb.FormattedTB(mode='Verbose',
-     color_scheme='Linux', call_pdb=1)
-
 def get_vars(batch_sz, X_test_t, Y_test_t):
     batch_data_ = Variable(torch.Tensor(batch_sz, X_test_t.size(1)), 
         requires_grad=False).cuda()

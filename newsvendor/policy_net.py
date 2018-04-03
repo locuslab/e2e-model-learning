@@ -10,18 +10,10 @@ from functools import reduce
 
 import batch
 
-import ipdb
-
-import sys
-from IPython.core import ultratb
-sys.excepthook = ultratb.FormattedTB(mode='Verbose',
-     color_scheme='Linux', call_pdb=1)
-
 def run_policy_net(X_train, Y_train, X_test, Y_test, params, is_nonlinear=False):
 
     if is_nonlinear:
         # Non-linear model, use ADAM step size 1e-3
-        # layer_sizes = [X_train.shape[1], 200, 200, Y_train.shape[1]]
         layer_sizes = [params['n'], 200, 200, 1]
         layers = reduce(operator.add, [[nn.Linear(a,b), nn.BatchNorm1d(b), 
                                         nn.ReLU(), nn.Dropout(p=0.2)]   # TODO: Why is this 0.2? (others are 0.5)

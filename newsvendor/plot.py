@@ -47,7 +47,6 @@ def plot_results(save_folder, true_model):
     capthick = 1
 
     ax = axes[0]
-    # ax.set_facecolor('none')
     for col, style, color in zip(means_linear.columns, styles, colors):
         if col == 'mle_true':
             means_linear[col].plot(ax=ax, lw=2, style=style, color=color)
@@ -56,11 +55,10 @@ def plot_results(save_folder, true_model):
                 capsize=capsize, capthick=capthick)
     ax.set_xlabel('linear hypothesis')
     ax.set_ylabel('Inventory Stock Cost')
-    ax.set_ylim(mle_true_score-5, 750)
+    ax.set_ylim(mle_true_score-5, )
     ax.grid(linestyle=':', linewidth='0.5', color='gray')
 
     ax = axes[1]
-    # ax.set_facecolor('none')
     for col, style, color in zip(means_nonlinear.columns, styles, colors):
         if col == 'mle_true':
             means_nonlinear[col].plot(ax=ax, lw=2, style=style, color=color)
@@ -69,21 +67,11 @@ def plot_results(save_folder, true_model):
                 capsize=capsize, capthick=capthick)
     ax.set_xlabel('nonlinear hypothesis')
     ax.set_ylabel('Inventory Stock Cost')
-    # ax.set_ylim(mle_true_score-5, )
     ax.grid(linestyle=':', linewidth='0.5', color='gray')
 
 
     ax.set_xlabel('Number of Samples')
     ax.set_ylabel('Inventory Stock Cost')
-
-    # y_min = (means.min().min() - 10).round(-1)
-    # y_max = (means.max().max() + 10).round(-1)
-    # ax.set_ylim(y_min, y_max)
-
-    # plt.tight_layout()
-    # plt.subplots_adjust(bottom=0.3)
-    # ax.margins(0,0)
-    # ax.grid(linestyle=':', linewidth='0.5', color='gray')
 
     legend = ax.legend(labels = ['True Params', 'Task-based (our method)', 'MLE', 'Policy Optimizer'],
         loc='center left', bbox_to_anchor=(-0.2, -0.4), 

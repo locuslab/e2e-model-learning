@@ -11,6 +11,7 @@ import torch.optim as optim
 import torch.cuda
 
 import importlib
+
 import qpth
 from qpth.qp import QPFunction
 
@@ -18,10 +19,6 @@ from block import block
 
 import batch
 
-import sys
-from IPython.core import ultratb
-sys.excepthook = ultratb.FormattedTB(mode='Verbose',
-     color_scheme='Linux', call_pdb=1)
 
 class SolveNewsvendor(nn.Module):
     """ Solve newsvendor scheduling problem """
