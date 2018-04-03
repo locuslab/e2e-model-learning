@@ -14,8 +14,6 @@ import torch.cuda
 import qpth
 from qpth.qp import QPFunction
 
-import ipdb
-
 from block import block
 
 class Net(nn.Module):
@@ -77,9 +75,10 @@ class ScheduleBattery(nn.Module):
                [0, -torch.eye(T), 0],
                [0, 0, torch.eye(T)],
                [0, 0, -torch.eye(T)]])).cuda()
-        self.b = Variable(torch.Tensor([in_max]*T + [0]*T + [out_max]*T + [0]*T + [self.B]*T + [0]*T)).cuda()
+        self.b = Variable(torch.Tensor(
+            [in_max]*T + [0]*T + [out_max]*T + [0]*T + [self.B]*T + [0]*T)).cuda()
+
         
-    # TODO: potentially change back
     def forward(self, log_prices):
         prices = torch.exp(log_prices)
         
@@ -87,7 +86,10 @@ class ScheduleBattery(nn.Module):
         T = self.T
 
         Q = self.Q.unsqueeze(0).expand(nBatch, self.Q.size(0), self.Q.size(1))
-        c = torch.cat([prices, -prices, -Variable(self.lam * self.B * torch.ones(T)).unsqueeze(0).expand(nBatch,T).cuda()], 1)
+        c = torch.cat(
+            [prices, -prices, 
+            -Variable(self.lam * self.B * torch.ones(T)).unsqueeze(0).expand(nBatch,T).cuda()], 
+            1)
         A = self.A.unsqueeze(0).expand(nBatch, self.A.size(0), self.A.size(1))
         b = self.b.unsqueeze(0).expand(nBatch, self.b.size(0))
         Ae = self.Ae.unsqueeze(0).expand(nBatch, self.Ae.size(0), self.Ae.size(1))

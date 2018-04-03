@@ -20,17 +20,10 @@ import model_classes, nets, calc_stats
 
 from torch.utils.data import DataLoader, TensorDataset
 
-import ipdb
-
 import pandas as pd
 from datetime import datetime as dt
 import pytz
 from pandas.tseries.holiday import USFederalHolidayCalendar
-
-import sys
-from IPython.core import ultratb
-sys.excepthook = ultratb.FormattedTB(mode='Verbose',
-     color_scheme='Linux', call_pdb=1)
 
 def main():
     parser = argparse.ArgumentParser(
@@ -73,12 +66,14 @@ def main():
         loaders_task = get_loaders_tth(tensors_task, bsz)
 
         # Run and eval rmse-minimizing net
-        model_rmse = model_classes.Net(tensors_task['X_train'], tensors_task['Y_train'], [200, 200], params['T']).cuda()
+        model_rmse = model_classes.Net(
+            tensors_task['X_train'], tensors_task['Y_train'], [200, 200], params['T']).cuda()
         model_rmse = nets.run_rmse_net(model_rmse, loaders_task, params, tensors_task)
         nets.eval_net('rmse_net', model_rmse, loaders_task, params, save_folder)
 
         # Run and eval task-minimizing net
-        model_task = model_classes.Net(tensors_task['X_train'], tensors_task['Y_train'], [200, 200], params['T']).cuda()
+        model_task = model_classes.Net(
+            tensors_task['X_train'], tensors_task['Y_train'], [200, 200], params['T']).cuda()
         model_task = nets.run_rmse_net(model_task, loaders_task, params, tensors_task)  # seed with rmse soln
         model_task = \
             nets.run_task_net(model_task, loaders_task, params, args, tensors_task)
@@ -132,14 +127,11 @@ def get_features_labels(params):
     df_prices = df_prices.transpose().fillna(method='backfill').transpose()
     df_prices = df_prices.transpose().fillna(method='ffill').transpose()
 
-    # filtering outliers, TODO
+    # Filtering some outliers
     df_prices_filtered = df_prices.applymap(lambda x: np.nan if x > 500 else x).dropna()
     df_prices_filtered = df_prices_filtered.applymap(lambda x: np.nan if x <= 0 else x).dropna()
-    # df_prices_filtered = df_prices.applymap(lambda x: np.nan if x <= 0 else x).dropna()
 
     df_prices_log_filtered = np.log(df_prices_filtered)
-    # df_prices_log_filtered = df_prices
-
 
     # Load forecasts
     df_load = df.pivot(index='date', columns='hour', values='load_forecast')
@@ -155,7 +147,8 @@ def get_features_labels(params):
     df_temp = df_temp.transpose().fillna(method='ffill').transpose()
     df_temp = df_temp.reindex(df_prices_log_filtered.index)
 
-    holidays = USFederalHolidayCalendar().holidays(start='2011-01-01', end='2017-01-01').to_pydatetime()
+    holidays = USFederalHolidayCalendar().holidays(
+        start='2011-01-01', end='2017-01-01').to_pydatetime()
     holiday_dates = set([h.date() for h in holidays])
 
     s = df_prices_log_filtered.reset_index()['date']
@@ -199,14 +192,19 @@ def get_train_test_split(params, train_frac):
     return arrays
 
 def get_loaders_tt(arrays_dict, bsz):
-    train_loader = DataLoader(TensorDataset(arrays_dict['X_train'], arrays_dict['Y_train']), shuffle=False, batch_size=bsz)
-    test_loader  = DataLoader(TensorDataset(arrays_dict['X_test'], arrays_dict['Y_test']), shuffle=False, batch_size=bsz)
+    train_loader = DataLoader(TensorDataset(
+        arrays_dict['X_train'], arrays_dict['Y_train']), shuffle=False, batch_size=bsz)
+    test_loader  = DataLoader(TensorDataset(
+        arrays_dict['X_test'], arrays_dict['Y_test']), shuffle=False, batch_size=bsz)
     return {'train': train_loader, 'test': test_loader}
 
 def get_loaders_tth(arrays_dict, bsz):
-    train_loader = DataLoader(TensorDataset(arrays_dict['X_train'], arrays_dict['Y_train']), shuffle=False, batch_size=bsz)
-    test_loader  = DataLoader(TensorDataset(arrays_dict['X_test'], arrays_dict['Y_test']), shuffle=False, batch_size=bsz)
-    hold_loader  = DataLoader(TensorDataset(arrays_dict['X_hold'], arrays_dict['Y_hold']), shuffle=False, batch_size=bsz)
+    train_loader = DataLoader(TensorDataset(
+        arrays_dict['X_train'], arrays_dict['Y_train']), shuffle=False, batch_size=bsz)
+    test_loader  = DataLoader(TensorDataset(
+        arrays_dict['X_test'], arrays_dict['Y_test']), shuffle=False, batch_size=bsz)
+    hold_loader  = DataLoader(TensorDataset(
+        arrays_dict['X_hold'], arrays_dict['Y_hold']), shuffle=False, batch_size=bsz)
     return {'train': train_loader, 'test': test_loader, 'hold': hold_loader}
 
 def get_train_hold_split(tensors_dict, th_frac, save_folder):

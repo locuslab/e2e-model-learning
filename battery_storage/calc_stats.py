@@ -2,8 +2,6 @@ import os
 import pandas as pd
 import numpy as np
 
-# import torch
-
 def load_results(load_folders):
     rmse_loss_files = ['rmse_net_train_rmse', 'rmse_net_hold_rmse', 'rmse_net_test_rmse',
         'task_net_train_rmse', 'task_net_hold_rmse', 'task_net_test_rmse']
@@ -11,12 +9,6 @@ def load_results(load_folders):
         'task_net_train_task', 'task_net_hold_task', 'task_net_test_task']
     col_names = ['RMSE Net (train)', 'RMSE Net (hold)', 'RMSE Net (test)',
         'Task Net (train)', 'Task Net (hold)', 'Task Net (test)']
-    # rmse_loss_files = ['rmse_net_train_rmse', 'rmse_net_test_rmse',
-    #     'task_net_train_rmse', 'task_net_test_rmse']
-    # task_loss_files = ['rmse_net_train_task', 'rmse_net_test_task', 
-    #     'task_net_train_task', 'task_net_test_task']
-    # col_names = ['RMSE Net (train)', 'RMSE Net (test)',
-    #     'Task Net (train)', 'Task Net (test)']
 
     df_rmse = pd.DataFrame()
     df_task = pd.DataFrame()

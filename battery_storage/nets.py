@@ -12,22 +12,18 @@ import os
 
 import numpy as np
 
-import ipdb
-
 import pickle
-
-import sys
-from IPython.core import ultratb
-sys.excepthook = ultratb.FormattedTB(mode='Verbose',
-     color_scheme='Linux', call_pdb=1)
-
 
 def task_loss(sched, Y_actual, params):
     T = params['T']
     z_in = sched[:, :T].float()
     z_out = sched[:, T:2*T].float()
     x = sched[:, 2*T:].float()
-    costs = ((z_in - z_out) * Y_actual) + (params['lambda'] * (x - params['B']/2)**2) + (params['epsilon'] * z_in**2) + (params['epsilon'] * z_out**2)
+    costs = (
+        (z_in - z_out) * Y_actual) + \
+         (params['lambda'] * (x - params['B']/2)**2) + \
+         (params['epsilon'] * z_in**2) + \
+        (params['epsilon'] * z_out**2)
     return costs.mean(dim=0)
 
 
@@ -94,7 +90,8 @@ def run_rmse_net(model, loaders, params, tensors_task):
             if prev_min == hold_costs[idx]:
                 model.eval()
 
-                best_model = model_classes.Net(tensors_task['X_train'], tensors_task['Y_train'], [200, 200], params['T'])
+                best_model = model_classes.Net(
+                    tensors_task['X_train'], tensors_task['Y_train'], [200, 200], params['T'])
                 best_model.load_state_dict(model_states[idx])
                 best_model = best_model.cuda()
 
@@ -164,7 +161,8 @@ def run_task_net(model, loader, params, args, tensors_task):
             if prev_min == hold_costs[idx]:
                 model.eval()
 
-                best_model = model_classes.Net(tensors_task['X_train'], tensors_task['Y_train'], [200, 200], params['T'])
+                best_model = model_classes.Net(
+                    tensors_task['X_train'], tensors_task['Y_train'], [200, 200], params['T'])
                 best_model.load_state_dict(model_states[idx])
                 best_model = best_model.cuda()
 
