@@ -56,7 +56,6 @@ def run_rmse_net(model, variables, X_train, Y_train):
     return model
 
 
-# TODO: minibatching
 def run_weighted_rmse_net(X_train, Y_train, X_test, Y_test, params):
     weights = Variable(torch.ones(Y_train.shape), requires_grad=False).cuda()
     for i in range(10):
