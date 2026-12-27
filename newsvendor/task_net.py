@@ -98,7 +98,8 @@ def run_task_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
     newsvendor_solve = SolveNewsvendor(params)
     if USE_GPU:
         newsvendor_solve = newsvendor_solve.cuda()
-    cost_news_fn = lambda x, y: cost(newsvendor_solve(x), y)
+    # NLLLoss takes log probabilities, but the solver needs probabilities.
+    cost_news_fn = lambda log_p, y: cost(newsvendor_solve(log_p.exp()), y)
 
     nll = nn.NLLLoss()
     if USE_GPU:
@@ -111,14 +112,14 @@ def run_task_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
         layers = reduce(operator.add, [[nn.Linear(a,b), nn.BatchNorm1d(b), 
                                         nn.ReLU(), nn.Dropout(p=0.5)]
                           for a,b in zip(layer_sizes[0:-2], layer_sizes[1:-1])])
-        layers += [nn.Linear(layer_sizes[-2], layer_sizes[-1]), nn.Softmax()]
+        layers += [nn.Linear(layer_sizes[-2], layer_sizes[-1]), nn.LogSoftmax(dim=1)]
         model = nn.Sequential(*layers)
         step_size = 1e-3
     else:
         # Linear model, use ADAM step size 1e-2
         model = nn.Sequential(
             nn.Linear(X_train.shape[1], Y_train.shape[1]),
-            nn.Softmax()
+            nn.LogSoftmax(dim=1)
         )
         step_size = 1e-2
 

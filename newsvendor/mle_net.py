@@ -2,6 +2,7 @@
 
 import numpy as np
 import operator
+from copy import deepcopy
 from functools import reduce
 
 import torch
@@ -73,13 +74,13 @@ def get_model(X_train, Y_train, X_test, Y_test, params, is_nonlinear):
         layers = reduce(operator.add, [[nn.Linear(a,b), nn.BatchNorm1d(b), 
                                         nn.ReLU(), nn.Dropout(p=0.5)]
                           for a,b in zip(layer_sizes[0:-2], layer_sizes[1:-1])])
-        layers += [nn.Linear(layer_sizes[-2], layer_sizes[-1]), nn.Softmax()]
+        layers += [nn.Linear(layer_sizes[-2], layer_sizes[-1]), nn.LogSoftmax(dim=1)]
         model = nn.Sequential(*layers)
     else:
         # Linear model, use ADAM step size 1e-2
         model = nn.Sequential(
             nn.Linear(X_train.shape[1], Y_train.shape[1]),
-            nn.Softmax())
+            nn.LogSoftmax(dim=1))
 
     if USE_GPU:
         model = model.cuda()
@@ -119,80 +120,46 @@ def run_mle_net(X, Y, X_test, Y_test, params, is_nonlinear=False):
     newsvendor_solve = SolveNewsvendor(params)
     if USE_GPU:
         newsvendor_solve = newsvendor_solve.cuda()
-    cost_news_fn = lambda x, y: cost(newsvendor_solve(x), y)
+    # NLLLoss takes log probabilities, but the solver needs probabilities.
+    cost_news_fn = lambda log_p, y: cost(newsvendor_solve(log_p.exp()), y)
 
-    if is_nonlinear:
-        # Non-linear model, use ADAM step size 1e-3
-        layer_sizes = [X_train.shape[1], 200, 200, Y_train.shape[1]]
-        layers = reduce(operator.add, [[nn.Linear(a,b), nn.BatchNorm1d(b), 
-                                        nn.ReLU(), nn.Dropout(p=0.5)]
-                          for a,b in zip(layer_sizes[0:-2], layer_sizes[1:-1])])
-        layers += [nn.Linear(layer_sizes[-2], layer_sizes[-1]), nn.Softmax()]
-        model = nn.Sequential(*layers)
-        step_size = 1e-3
-    else:
-        # Linear model, use ADAM step size 1e-2
-        model = nn.Sequential(
-            nn.Linear(X_train.shape[1], Y_train.shape[1]),
-            nn.Softmax()
-        )
-        step_size = 1e-2
-
-    if USE_GPU:
-        model = model.cuda()
-
+    model = get_model(X_train, Y_train, X_test, Y_test, params, is_nonlinear)
+    step_size = 1e-3 if is_nonlinear else 1e-2
     opt = optim.Adam(model.parameters(), lr=step_size)
 
     # For early stopping
-    hold_costs, test_costs = [], []
-    model_states = []
+    hold_costs = []
     num_stop_rounds = 20
 
     for i in range(1000):
-        # model.eval()
+        model.eval()
+        with torch.no_grad():
+            test_cost = batch.get_cost_nll(
+                100, i, model, X_test_t, Y_test_int_t, nn.NLLLoss())
+            hold_cost = batch.get_cost_nll(
+                100, i, model, X_hold_t, Y_hold_int_t, nn.NLLLoss())
 
-        test_cost = batch.get_cost_nll(
-            100, i, model, X_test_t, Y_test_int_t, nn.NLLLoss())
-
-        hold_cost = batch.get_cost_nll(
-            100, i, model, X_hold_t, Y_hold_int_t, nn.NLLLoss())
+        # Save the parameters and batch norm buffers that produced this score.
+        if not hold_costs or hold_cost.item() < min(hold_costs):
+            best_state = deepcopy(model.state_dict())
+        hold_costs.append(hold_cost.item())
 
         model.train()
-        train_cost = batch_train(150, i, X_train_t, Y_train_t, 
+        train_cost = batch_train(150, i, X_train_t, Y_train_t,
             Y_train_int_t, model, nn.NLLLoss(), opt)
-
 
         print(i, train_cost.item(), test_cost.item(), hold_cost.item())
 
-        # Early stopping
-        # See https://github.com/locuslab/e2e-model-learning-staging/commit/d183c65d0cd53d611a77a4508da65c25cf88c93d
-        test_costs.append(test_cost.item())
-        hold_costs.append(hold_cost.item())
-        model_states.append(model.state_dict().copy())
         if i > 0 and i % num_stop_rounds == 0:
-            idx = hold_costs.index(min(hold_costs))
             # Stop if current cost is worst in num_stop_rounds rounds
             if max(hold_costs) == hold_cost.item():
-                model.eval()
-                best_model = get_model(X_train, Y_train, X_test, Y_test, params, is_nonlinear)
-                best_model.load_state_dict(model_states[idx])
-                if USE_GPU:
-                    best_model = best_model.cuda()
-                test_cost_news = batch.get_cost(100, i, best_model, X_test_t, Y_test_t, cost_news_fn)
-                return test_cost_news.item()
-            else:
-                # Keep only "best" round
-                hold_costs = [hold_costs[idx]]
-                test_costs = [test_costs[idx]]
-                model_states = [model_states[idx]]
+                break
+            hold_costs = [min(hold_costs)]
 
-    # # In case of no early stopping, return best run so far
-    idx = hold_costs.index(min(hold_costs))
-    best_model = get_model(X, Y, X_test, Y_test, params, is_nonlinear)
-    best_model.load_state_dict(model_states[idx])
-    if USE_GPU:
-        best_model = best_model.cuda()
-    test_cost_news = batch.get_cost(100, i, best_model, X_test_t, Y_test_t, cost_news_fn)
+    model.load_state_dict(best_state)
+    model.eval()
+    with torch.no_grad():
+        test_cost_news = batch.get_cost(100, i, model, X_test_t, Y_test_t, cost_news_fn)
     return test_cost_news.item()
 
 def batch_train(batch_sz, epoch, X_train_t, Y_train_t, Y_train_int_t,
