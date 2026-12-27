@@ -100,7 +100,7 @@ def main():
                 # Nonlinear MLE net
                 try:
                     mle_nonlin_score = mle_net.run_mle_net(
-                            X, Y, X_test, Y_test, params)
+                            X, Y, X_test, Y_test, params, is_nonlinear=True)
 
                     print(mle_nonlin_score)
                     with open(results_file, 'a') as f:
